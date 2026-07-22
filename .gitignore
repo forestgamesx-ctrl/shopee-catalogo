@@ -1,0 +1,11 @@
+node_modules/
+.env
+data/*.log
+*.log
+.DS_Store
+Thumbs.db
+output.log
+iniciar.vbs
+iniciar.bat
+start.bat
+start.js

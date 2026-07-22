@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Catálogo Shopee</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; }
+    
+    .header { background: linear-gradient(135deg, #ee4d2d, #ff6b35); padding: 20px; text-align: center; }
+    .header h1 { font-size: 1.8rem; }
+    .header p { opacity: 0.9; }
+    
+    .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+    
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 30px; }
+    .stat-card { background: #16213e; padding: 20px; border-radius: 12px; text-align: center; }
+    .stat-card .number { font-size: 2rem; font-weight: 800; color: #ee4d2d; }
+    .stat-card .label { color: #999; margin-top: 5px; }
+    
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab { padding: 10px 20px; background: #16213e; border: none; border-radius: 8px; color: #eee; cursor: pointer; transition: 0.3s; }
+    .tab:hover, .tab.active { background: #ee4d2d; }
+    
+    .content { display: grid; grid-template-columns: 1fr 350px; gap: 20px; }
+    
+    .products-list { background: #16213e; border-radius: 12px; padding: 20px; max-height: 70vh; overflow-y: auto; }
+    .product-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: #1a1a2e; border-radius: 8px; margin-bottom: 8px; }
+    .product-item .emoji { font-size: 2rem; }
+    .product-item .info { flex: 1; }
+    .product-item .name { font-weight: 600; font-size: 0.9rem; }
+    .product-item .price { color: #ee4d2d; font-weight: 700; }
+    .product-item .commission { color: #00b894; font-size: 0.8rem; }
+    .product-item .actions { display: flex; gap: 6px; }
+    .product-item .btn { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+    .btn-edit { background: #0984e3; color: white; }
+    .btn-delete { background: #d63031; color: white; }
+    .btn-link { background: #00b894; color: white; text-decoration: none; }
+    .btn-toggle { background: #636e72; color: white; }
+    .product-item.inactive { opacity: 0.5; }
+    
+    .sidebar { background: #16213e; border-radius: 12px; padding: 20px; }
+    .sidebar h3 { margin-bottom: 15px; color: #ee4d2d; }
+    
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; margin-bottom: 4px; font-size: 0.85rem; color: #999; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #333; border-radius: 6px; background: #1a1a2e; color: #eee; font-size: 0.9rem; }
+    .form-group textarea { height: 80px; resize: vertical; }
+    
+    .btn-save { width: 100%; padding: 12px; background: #ee4d2d; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 10px; }
+    .btn-save:hover { background: #ff6b35; }
+    
+    .btn-import { width: 100%; padding: 12px; background: #00b894; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 10px; cursor: pointer; }
+    
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; }
+    .modal.active { display: flex; }
+    .modal-content { background: #16213e; padding: 30px; border-radius: 12px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+    .modal-close { float: right; background: none; border: none; color: #999; font-size: 1.5rem; cursor: pointer; }
+    
+    .toast { position: fixed; bottom: 30px; right: 30px; background: #00b894; color: white; padding: 16px 24px; border-radius: 8px; font-weight: 600; z-index: 2000; animation: slideIn 0.3s ease; }
+    @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    
+    .link-display { background: #1a1a2e; padding: 10px; border-radius: 6px; word-break: break-all; font-size: 0.8rem; color: #74b9ff; margin-top: 10px; }
+    
+    .category-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 15px; }
+    .cat-btn { padding: 6px 12px; background: #1a1a2e; border: 1px solid #333; border-radius: 20px; color: #eee; cursor: pointer; font-size: 0.8rem; }
+    .cat-btn:hover, .cat-btn.active { background: #ee4d2d; border-color: #ee4d2d; }
+    
+    @media (max-width: 900px) {
+      .content { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🔧 Painel Administrativo</h1>
+    <p>Gerencie os produtos do catálogo de afiliados</p>
+  </div>
+  
+  <div class="container">
+    <div class="stats" id="stats"></div>
+    
+    <div class="category-filter" id="categoryFilter"></div>
+    
+    <div class="content">
+      <div class="products-list" id="productsList">
+        <h3>📦 Produtos</h3>
+        <div id="productsContainer"></div>
+      </div>
+      
+      <div class="sidebar">
+        <h3>➕ Adicionar Produto</h3>
+        <form id="addProductForm">
+          <div class="form-group">
+            <label>Categoria</label>
+            <select id="category" required></select>
+          </div>
+          <div class="form-group">
+            <label>Nome do Produto</label>
+            <input type="text" id="name" required placeholder="Ex: Fone Bluetooth">
+          </div>
+          <div class="form-group">
+            <label>Emoji</label>
+            <input type="text" id="emoji" placeholder="Ex: 🎧" maxlength="4">
+          </div>
+          <div class="form-group">
+            <label>Preço Original (R$)</label>
+            <input type="number" id="originalPrice" step="0.01" required placeholder="99.90">
+          </div>
+          <div class="form-group">
+            <label>Preço Oferta (R$)</label>
+            <input type="number" id="offerPrice" step="0.01" required placeholder="29.90">
+          </div>
+          <div class="form-group">
+            <label>Link Afiliado</label>
+            <input type="url" id="affiliateLink" required placeholder="https://s.shopee.com.br/...">
+          </div>
+          <div class="form-group">
+            <label>Link Produto Original</label>
+            <input type="url" id="productLink" placeholder="https://shopee.com.br/product/...">
+          </div>
+          <div class="form-group">
+            <label>Comissão (%)</label>
+            <input type="text" id="commission" placeholder="Ex: 28%">
+          </div>
+          <div class="form-group">
+            <label>Loja</label>
+            <input type="text" id="store" placeholder="Nome da loja">
+          </div>
+          <button type="submit" class="btn-save">Adicionar Produto</button>
+        </form>
+        
+        <hr style="margin: 20px 0; border-color: #333;">
+        
+        <h3>📋 Importar CSV</h3>
+        <p style="font-size: 0.85rem; color: #999; margin-bottom: 10px;">Cole o conteúdo do CSV exportado da Shopee</p>
+        <textarea id="csvInput" style="width:100%;height:100px;background:#1a1a2e;border:1px solid #333;color:#eee;border-radius:6px;padding:10px;font-size:0.8rem;" placeholder="Cole o CSV aqui..."></textarea>
+        <button class="btn-import" onclick="importCSV()">📥 Importar CSV</button>
+        
+        <hr style="margin: 20px 0; border-color: #333;">
+        
+        <h3>🔗 Link da Categoria</h3>
+        <div id="categoryLinks"></div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Modal de Edição -->
+  <div class="modal" id="editModal">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+      <h3>✏️ Editar Produto</h3>
+      <form id="editProductForm">
+        <input type="hidden" id="editId">
+        <input type="hidden" id="editCategory">
+        <div class="form-group">
+          <label>Nome</label>
+          <input type="text" id="editName" required>
+        </div>
+        <div class="form-group">
+          <label>Emoji</label>
+          <input type="text" id="editEmoji" maxlength="4">
+        </div>
+        <div class="form-group">
+          <label>Preço Original</label>
+          <input type="number" id="editOriginalPrice" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Preço Oferta</label>
+          <input type="number" id="editOfferPrice" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Link Afiliado</label>
+          <input type="url" id="editAffiliateLink">
+        </div>
+        <div class="form-group">
+          <label>Link Produto</label>
+          <input type="url" id="editProductLink">
+        </div>
+        <div class="form-group">
+          <label>Comissão</label>
+          <input type="text" id="editCommission">
+        </div>
+        <div class="form-group">
+          <label>Loja</label>
+          <input type="text" id="editStore">
+        </div>
+        <button type="submit" class="btn-save">Salvar Alterações</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API = '';
+    let ofertas = {};
+    let categorias = {};
+    let filtroAtual = 'todos';
+
+    // Carregar dados
+    async function loadData() {
+      const res = await fetch(`${API}/api/ofertas`);
+      const data = await res.json();
+      ofertas = data.ofertas;
+      categorias = data.categorias;
+      renderStats();
+      renderCategoryFilter();
+      renderProducts();
+      renderCategoryLinks();
+      populateSelects();
+    }
+
+    // Renderizar estatísticas
+    function renderStats() {
+      let total = 0, ativos = 0;
+      for (const [cat, produtos] of Object.entries(ofertas)) {
+        total += produtos.length;
+        ativos += produtos.filter(p => p.ativa !== false).length;
+      }
+      
+      document.getElementById('stats').innerHTML = `
+        <div class="stat-card"><div class="number">${Object.keys(categorias).length}</div><div class="label">Categorias</div></div>
+        <div class="stat-card"><div class="number">${total}</div><div class="label">Total Produtos</div></div>
+        <div class="stat-card"><div class="number">${ativos}</div><div class="label">Ativos</div></div>
+        <div class="stat-card"><div class="number">${total - ativos}</div><div class="label">Inativos</div></div>
+      `;
+    }
+
+    // Filtro de categorias
+    function renderCategoryFilter() {
+      let html = `<button class="cat-btn ${filtroAtual === 'todos' ? 'active' : ''}" onclick="filterCategory('todos')">Todos</button>`;
+      for (const [key, cat] of Object.entries(categorias)) {
+        if (ofertas[key] && ofertas[key].length > 0) {
+          html += `<button class="cat-btn ${filtroAtual === key ? 'active' : ''}" onclick="filterCategory('${key}')">${cat.emoji} ${cat.nome}</button>`;
+        }
+      }
+      document.getElementById('categoryFilter').innerHTML = html;
+    }
+
+    function filterCategory(cat) {
+      filtroAtual = cat;
+      renderCategoryFilter();
+      renderProducts();
+    }
+
+    // Renderizar produtos
+    function renderProducts() {
+      let html = '';
+      
+      for (const [cat, produtos] of Object.entries(ofertas)) {
+        if (filtroAtual !== 'todos' && filtroAtual !== cat) continue;
+        
+        const catInfo = categorias[cat] || { emoji: '📦', nome: cat };
+        html += `<h4 style="margin: 15px 0 10px; color: #ee4d2d;">${catInfo.emoji} ${catInfo.nome} (${produtos.length})</h4>`;
+        
+        for (const p of produtos) {
+          const desconto = p.precoOriginal ? Math.round((1 - p.precoOferta / p.precoOriginal) * 100) : 0;
+          const inactive = p.ativa === false ? 'inactive' : '';
+          
+          html += `
+            <div class="product-item ${inactive}">
+              <span class="emoji">${p.emoji || '📦'}</span>
+              <div class="info">
+                <div class="name">${p.nome}</div>
+                <div class="price">R$ ${p.precoOferta?.toFixed(2) || '0,00'} <span style="text-decoration:line-through;color:#999;font-size:0.8rem;">R$ ${p.precoOriginal?.toFixed(2) || '0,00'}</span> <span style="color:#00b894;font-size:0.8rem;">${desconto}% OFF</span></div>
+                <div class="commission">${p.comissao || ''} • ${p.loja || ''} • ${p.vendidos || 0} vendidos</div>
+              </div>
+              <div class="actions">
+                <a href="${p.linkAfiliado || '#'}" target="_blank" class="btn btn-link">🔗</a>
+                <button class="btn btn-edit" onclick="editProduct('${cat}', '${p.id}')">✏️</button>
+                <button class="btn btn-toggle" onclick="toggleProduct('${cat}', '${p.id}')">${p.ativa === false ? '👁️' : '🙈'}</button>
+                <button class="btn btn-delete" onclick="deleteProduct('${cat}', '${p.id}')">🗑️</button>
+              </div>
+            </div>
+          `;
+        }
+      }
+      
+      document.getElementById('productsContainer').innerHTML = html || '<p style="color:#999;text-align:center;padding:20px;">Nenhum produto encontrado</p>';
+    }
+
+    // Links de categorias
+    function renderCategoryLinks() {
+      let html = '';
+      for (const [key, cat] of Object.entries(categorias)) {
+        if (ofertas[key] && ofertas[key].length > 0) {
+          const link = ofertas[key][0]?.linkAfiliado || '#';
+          html += `<div class="link-display"><strong>${cat.emoji} ${cat.nome}:</strong><br><a href="${link}" target="_blank" style="color:#74b9ff;">${link}</a></div>`;
+        }
+      }
+      document.getElementById('categoryLinks').innerHTML = html;
+    }
+
+    // Preencher selects
+    function populateSelects() {
+      const select = document.getElementById('category');
+      select.innerHTML = '';
+      for (const [key, cat] of Object.entries(categorias)) {
+        select.innerHTML += `<option value="${key}">${cat.emoji} ${cat.nome}</option>`;
+      }
+    }
+
+    // Adicionar produto
+    document.getElementById('addProductForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const produto = {
+        nome: document.getElementById('name').value,
+        emoji: document.getElementById('emoji').value || '📦',
+        precoOriginal: parseFloat(document.getElementById('originalPrice').value),
+        precoOferta: parseFloat(document.getElementById('offerPrice').value),
+        linkAfiliado: document.getElementById('affiliateLink').value,
+        linkProduto: document.getElementById('productLink').value,
+        comissao: document.getElementById('commission').value,
+        loja: document.getElementById('store').value,
+        vendidos: 0,
+        ativa: true
+      };
+      
+      const categoria = document.getElementById('category').value;
+      
+      const res = await fetch(`${API}/api/ofertas`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ categoria, produto })
+      });
+      
+      if (res.ok) {
+        showToast('✅ Produto adicionado!');
+        e.target.reset();
+        loadData();
+      }
+    });
+
+    // Editar produto
+    function editProduct(cat, id) {
+      const produto = ofertas[cat]?.find(p => p.id === id);
+      if (!produto) return;
+      
+      document.getElementById('editId').value = id;
+      document.getElementById('editCategory').value = cat;
+      document.getElementById('editName').value = produto.nome || '';
+      document.getElementById('editEmoji').value = produto.emoji || '';
+      document.getElementById('editOriginalPrice').value = produto.precoOriginal || '';
+      document.getElementById('editOfferPrice').value = produto.precoOferta || '';
+      document.getElementById('editAffiliateLink').value = produto.linkAfiliado || '';
+      document.getElementById('editProductLink').value = produto.linkProduto || '';
+      document.getElementById('editCommission').value = produto.comissao || '';
+      document.getElementById('editStore').value = produto.loja || '';
+      
+      document.getElementById('editModal').classList.add('active');
+    }
+
+    document.getElementById('editProductForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const id = document.getElementById('editId').value;
+      const cat = document.getElementById('editCategory').value;
+      
+      const produto = {
+        nome: document.getElementById('editName').value,
+        emoji: document.getElementById('editEmoji').value,
+        precoOriginal: parseFloat(document.getElementById('editOriginalPrice').value),
+        precoOferta: parseFloat(document.getElementById('editOfferPrice').value),
+        linkAfiliado: document.getElementById('editAffiliateLink').value,
+        linkProduto: document.getElementById('editProductLink').value,
+        comissao: document.getElementById('editCommission').value,
+        loja: document.getElementById('editStore').value
+      };
+      
+      const res = await fetch(`${API}/api/ofertas/${cat}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ produto })
+      });
+      
+      if (res.ok) {
+        showToast('✅ Produto atualizado!');
+        closeModal();
+        loadData();
+      }
+    });
+
+    function closeModal() {
+      document.getElementById('editModal').classList.remove('active');
+    }
+
+    // Toggle ativo/inativo
+    async function toggleProduct(cat, id) {
+      await fetch(`${API}/api/ofertas/${cat}/${id}/toggle`, { method: 'PATCH' });
+      showToast('✅ Status alterado!');
+      loadData();
+    }
+
+    // Deletar produto
+    async function deleteProduct(cat, id) {
+      if (confirm('Tem certeza que deseja remover este produto?')) {
+        await fetch(`${API}/api/ofertas/${cat}/${id}`, { method: 'DELETE' });
+        showToast('🗑️ Produto removido!');
+        loadData();
+      }
+    }
+
+    // Importar CSV
+    async function importCSV() {
+      const csv = document.getElementById('csvInput').value;
+      if (!csv.trim()) { alert('Cole o conteúdo do CSV primeiro!'); return; }
+      
+      const lines = csv.split('\n').filter(l => l.trim());
+      const headers = lines[0].split(',');
+      
+      const produtos = {};
+      let count = 0;
+      
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g) || [];
+        if (values.length < 5) continue;
+        
+        const name = values[1]?.replace(/"/g, '').trim();
+        const price = parseFloat(values[2]?.replace(',', '.').replace(/"/g, '').trim()) || 0;
+        const sales = values[3]?.replace(/"/g, '').trim();
+        const store = values[4]?.replace(/"/g, '').trim();
+        const commission = values[5]?.replace(/"/g, '').trim();
+        const link = values[7]?.replace(/"/g, '').trim();
+        const offerLink = values[8]?.replace(/"/g, '').trim();
+        
+        if (!name || !offerLink) continue;
+        
+        const cat = detectCategory(name);
+        if (!produtos[cat]) produtos[cat] = [];
+        
+        produtos[cat].push({
+          id: `csv_${Date.now()}_${i}`,
+          nome: name,
+          emoji: getEmoji(cat),
+          precoOriginal: price * 1.3,
+          precoOferta: price,
+          desconto: 23,
+          linkAfiliado: offerLink,
+          linkProduto: link,
+          comissao: commission,
+          loja: store,
+          vendidos: parseSales(sales),
+          ativa: true,
+          criadoEm: new Date().toISOString()
+        });
+        count++;
+      }
+      
+      if (count > 0) {
+        await fetch(`${API}/api/ofertas/importar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ofertas: produtos })
+        });
+        showToast(`✅ ${count} produtos importados!`);
+        document.getElementById('csvInput').value = '';
+        loadData();
+      } else {
+        alert('Nenhum produto válido encontrado no CSV');
+      }
+    }
+
+    function detectCategory(name) {
+      const n = name.toLowerCase();
+      if (n.includes('fone') || n.includes('bluetooth') || n.includes('caixa de som') || n.includes('earbuds')) return 'audio';
+      if (n.includes('carregador') || n.includes('power bank') || n.includes('cabo') || n.includes('iphone')) return 'eletronicos';
+      if (n.includes('monitor') || n.includes('gaming') || n.includes('ventoinha') || n.includes('ssd') || n.includes('case')) return 'computadores';
+      if (n.includes('relógio') || n.includes('watch')) return 'relogios';
+      if (n.includes('calça') || n.includes('legging') || n.includes('fitness') || n.includes('academia')) return 'moda_feminina';
+      if (n.includes('chinelo') || n.includes('sapato') || n.includes('tênis')) return 'sapatos_masculinos';
+      if (n.includes('ventilador') || n.includes('chaleira') || n.includes('frigideira') || n.includes('utensílio')) return 'eletrodomesticos';
+      if (n.includes('moto') || n.includes('carro') || n.includes('automotivo') || n.includes('bomba de ar') || n.includes('snow foam') || n.includes('vonixx')) return 'automotivo';
+      if (n.includes('pet') || n.includes('desinfetante herbal')) return 'pets';
+      if (n.includes('bebê') || n.includes('mamãe') || n.includes('natura')) return 'mae_e_bebe';
+      if (n.includes('manta') || n.includes('lençol') || n.includes('almofada') || n.includes('decora') || n.includes('espe') || n.includes('gaveteiro') || n.includes('sapateira') || n.includes('ralo') || n.includes('suporte') || n.includes('cofre') || n.includes('bomba elétrica') || n.includes('água')) return 'casa';
+      if (n.includes('hidratante') || n.includes('escova') || n.includes('beleza') || n.includes('maquiagem')) return 'beleza';
+      return 'diverses';
+    }
+
+    function getEmoji(cat) {
+      const emojis = { audio: '🎧', eletronicos: '📱', computadores: '💻', relogios: '⌚', moda_feminina: '👖', sapatos_masculinos: '👞', eletrodomesticos: '🍳', automotivo: '🚗', pets: '🐾', mae_e_bebe: '👶', casa: '🏠', beleza: '✨' };
+      return emojis[cat] || '📦';
+    }
+
+    function parseSales(s) {
+      if (!s) return 0;
+      s = s.replace(/mil\+?/i, '000').replace(/mil+/i, '000').replace(/\+/g, '').trim();
+      return parseInt(s) || 0;
+    }
+
+    function showToast(msg) {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = msg;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Carregar ao iniciar
+    loadData();
+  </script>
+</body>
+</html>
