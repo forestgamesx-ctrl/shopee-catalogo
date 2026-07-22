@@ -79,7 +79,6 @@ function renderizarProdutos() {
     div.className = 'produto-card';
     div.innerHTML =
       '<span class="produto-badge" style="background:' + cor + '">' + (p.ci?.emoji || '📦') + ' ' + (p.ci?.nome || p.categoria) + '</span>' +
-      '<div class="produto-timer">⚡ ' + (p.comissao || '') + ' comissão</div>' +
       '<div class="produto-imagem">' +
         (p.imagem
           ? '<img src="' + p.imagem + '" alt="' + p.nome + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\';this.parentElement.innerHTML=\'<span class=emoji-fallback>' + (p.emoji || '📦') + '</span>\'">'
