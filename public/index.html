@@ -2,10 +2,17 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🔥 Ofertas Shopee - Catálogo de Promoções</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="description" content="Ofertas relâmpago da Shopee com até 53% de comissão. Encontre os melhores preços em eletrônicos, beleza, casa e mais!">
+  <meta name="theme-color" content="#ee4d2d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Ofertas Shopee - Catálogo de Promoções</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.pexels.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="styles.css">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
   <header class="header">
@@ -16,30 +23,37 @@
       </div>
       <p class="tagline">Os melhores preços com até 53% de comissão!</p>
       <div class="timer-global">
-        <span>⚡ Atualizado em tempo real</span>
+        <span class="pulse-dot"></span> Atualizado em tempo real
       </div>
     </div>
   </header>
 
-  <nav class="categorias">
-    <div class="container" id="categorias-container">
-      <!-- Categorias serão carregadas via JavaScript -->
-    </div>
+  <nav class="categorias" id="categorias-nav">
+    <div class="container" id="categorias-container"></div>
   </nav>
 
   <main class="container">
-    <section class="ofertas-grid" id="ofertas-grid">
-      <!-- Produtos serão carregados via JavaScript -->
-    </section>
+    <div class="loading-bar" id="loading-bar"></div>
+    <section class="ofertas-grid" id="ofertas-grid"></section>
+    <div class="loading-state" id="loading-state">
+      <div class="skeleton-card" aria-hidden="true"></div>
+      <div class="skeleton-card" aria-hidden="true"></div>
+      <div class="skeleton-card" aria-hidden="true"></div>
+      <div class="skeleton-card" aria-hidden="true"></div>
+      <div class="skeleton-card" aria-hidden="true"></div>
+      <div class="skeleton-card" aria-hidden="true"></div>
+      <div class="skeleton-card" aria-hidden="true"></div>
+      <div class="skeleton-card" aria-hidden="true"></div>
+    </div>
   </main>
 
   <footer class="footer">
     <div class="container">
-      <p>© 2026 Ofertas Shopee - Catálogo de Promoções</p>
+      <p>&copy; 2026 Ofertas Shopee - Catálogo de Promoções</p>
       <p class="footer-aviso">Este site não é oficial da Shopee. Produtos sujeitos a disponibilidade.</p>
     </div>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="app.js" defer></script>
 </body>
 </html>
